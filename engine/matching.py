@@ -1,13 +1,22 @@
-from backend.services import get_all_donations
+from backend.services import get_all_donations, get_all_users
 from engine.urgency import compute_urgency_score
 from utils.geo import haversine_distance
+from config import DEFAULT_CITY_LAT, DEFAULT_CITY_LON
 
-def get_ranked_matches_for_recipient(recipient_id: str) -> list:
-    """Mock ranking engine."""
+def get_ranked_matches_for_recipient(recipient_id: str, recipient_profile: dict = None) -> list:
+    """Match available donations to a recipient, ranked by score.
+
+    Uses the recipient's actual latitude/longitude from their user profile when
+    available; falls back to the configured default city coordinates otherwise.
+    """
     all_donations = get_all_donations(status_filter="AVAILABLE")
 
-    # Mock location for recipient
-    rec_lat, rec_lon = 3.14, 101.69
+    # Determine recipient location: profile > default config
+    if recipient_profile:
+        rec_lat = recipient_profile.get("latitude", DEFAULT_CITY_LAT)
+        rec_lon = recipient_profile.get("longitude", DEFAULT_CITY_LON)
+    else:
+        rec_lat, rec_lon = DEFAULT_CITY_LAT, DEFAULT_CITY_LON
 
     results = []
     for d in all_donations:

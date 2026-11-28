@@ -88,13 +88,13 @@ class Claim(BaseModel):
     recipient_id: str
     allocated_quantity_kg: float = Field(..., gt=0.0)
     status: str = Field(
-        "PENDING", description="PENDING, IN_TRANSIT, COMPLETED"
+        "PENDING", description="PENDING, APPROVED, REJECTED, IN_TRANSIT, COMPLETED"
     )
 
     @field_validator("status")
     @classmethod
     def validate_status(cls, v: str) -> str:
-        valid_statuses = {"PENDING", "IN_TRANSIT", "COMPLETED"}
+        valid_statuses = {"PENDING", "APPROVED", "REJECTED", "IN_TRANSIT", "COMPLETED"}
         v_upper = v.upper()
         if v_upper not in valid_statuses:
             raise ValueError(f"Status must be one of {valid_statuses}")

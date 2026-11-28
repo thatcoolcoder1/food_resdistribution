@@ -1,18 +1,27 @@
 import streamlit as st
-from backend.services import get_all_donations, claim_donation
+from backend.services import get_all_donations, claim_donation, get_user, get_all_users
 from engine.matching import get_ranked_matches_for_recipient
 
 def render_recipient_page():
     st.header("🤝 Recipient Portal - Food Bank & NGO Matching")
 
-    recipient_name = st.selectbox(
-        "Select Your Organization:",
-        ["Hope Community Food Bank", "City Shelter NGO", "Care Center"]
-    )
+    # Build the org list from real recipient profiles, with sensible fallbacks
+    recipients = [u for u in get_all_users() if u.get("role") == "RECIPIENT"]
+    if recipients:
+        options = {u.get("name", u.get("id")): u for u in recipients}
+    else:
+        options = {
+            "Hope Community Food Bank": None,
+            "City Shelter NGO": None,
+            "Care Center": None,
+        }
+
+    recipient_name = st.selectbox("Select Your Organization:", list(options.keys()))
+    recipient = options[recipient_name]
 
     st.subheader("Intelligent Food Match Recommendations")
 
-    matches = get_ranked_matches_for_recipient(recipient_id=recipient_name)
+    matches = get_ranked_matches_for_recipient(recipient_id=recipient_name, recipient_profile=recipient)
 
     if not matches:
         st.info("No matching food listings currently available.")
