@@ -123,17 +123,31 @@ def render_admin_page():
 
     st.divider()
 
-    # ── Map & Routing ─────────────────────────────────────────────
+    # ── Map & Routing (FS-2.12) ───────────────────────────────────
     st.subheader("🗺️ Live Geographic Distribution & Route Optimization")
 
     donations = get_all_donations()
+    recipients = [u for u in get_all_users() if u.get("role") == "RECIPIENT"]
 
-    if st.button("🚀 Run Vehicle Route Optimization (OR-Tools)"):
-        route_plan = solve_vehicle_routing(donations)
-        st.success(f"Route Plan Generated! Total distance: {route_plan['total_distance_km']} km")
-        st.json(route_plan)
+    # Keep the last generated plan so the map keeps showing the route across reruns
+    route_plan = st.session_state.get("admin_route_plan")
 
-    render_distribution_map(donations)
+    col_run, col_clear = st.columns([1, 1])
+    with col_run:
+        if st.button("🚀 Run Vehicle Route Optimization (OR-Tools)"):
+            route_plan = solve_vehicle_routing(donations)
+            st.session_state["admin_route_plan"] = route_plan
+            st.success(f"Route Plan Generated! Total distance: {route_plan['total_distance_km']} km")
+    with col_clear:
+        if route_plan and st.button("🧹 Clear Route"):
+            st.session_state.pop("admin_route_plan", None)
+            st.rerun()
+
+    if route_plan:
+        with st.expander("Route plan details"):
+            st.json(route_plan)
+
+    render_distribution_map(donations, recipients=recipients, route_plan=route_plan)
 
     # ── Allocation Visualization (FS-2.11) ────────────────────────────
     st.subheader("📊 Food Allocation Visualization")
