@@ -28,20 +28,67 @@ def render_admin_page():
 
     st.divider()
 
-    # ── Claim Management ──────────────────────────────────────────
-    st.subheader("📋 Claim Management")
+    # ── Claim Management (FS-2.13: Delivery tracking) ─────────────────
+    st.subheader("📋 Claim Management — Delivery Tracking")
+
+    # Delivery stage order (pickup → transit → delivery)
+    stage_order = ["PENDING", "APPROVED", "IN_TRANSIT", "COMPLETED"]
+    stage_labels = {
+        "PENDING": "Requested",
+        "APPROVED": "Approved / Pickup",
+        "IN_TRANSIT": "In Transit",
+        "COMPLETED": "Delivered",
+    }
+    stage_colors = {
+        "PENDING": "🔵",
+        "APPROVED": "🟡",
+        "IN_TRANSIT": "🟠",
+        "COMPLETED": "🟢",
+    }
+    REJECTED_COLOR = "🔴"
+
     claims = get_all_claims()
 
     if claims:
+        # Summary chips of claims by stage
+        stage_counts = {s: 0 for s in stage_order}
         for claim in claims:
-            with st.expander(f"Claim #{claim.get('id', 'N/A')} — {claim.get('status', 'PENDING')}"):
+            s = claim.get("status", "PENDING")
+            if s in stage_counts:
+                stage_counts[s] += 1
+
+        chip_cols = st.columns(len(stage_order) + 1)
+        for i, s in enumerate(stage_order):
+            chip_cols[i].metric(
+                f"{stage_colors[s]} {stage_labels[s]}",
+                stage_counts[s],
+            )
+        chip_cols[-1].metric(f"{REJECTED_COLOR} Rejected",
+                             sum(1 for c in claims if c.get("status") == "REJECTED"))
+
+    st.divider()
+
+    if claims:
+        for claim in claims:
+            status = str(claim.get("status", "PENDING")).upper()
+            stage_idx = stage_order.index(status) if status in stage_order else 0
+            stage_progress = stage_idx / (len(stage_order) - 1)
+
+            with st.expander(
+                f"{stage_colors.get(status, '⚪')} Claim #{claim.get('id', 'N/A')} — "
+                f"{stage_labels.get(status, status)}"
+            ):
                 col1, col2, col3 = st.columns(3)
                 col1.write(f"**Donation ID:** {claim.get('donation_id', 'N/A')}")
                 col2.write(f"**Recipient ID:** {claim.get('recipient_id', 'N/A')}")
                 col3.write(f"**Quantity:** {claim.get('allocated_quantity_kg', 'N/A')} kg")
 
-                status_options = ["PENDING", "APPROVED", "REJECTED", "IN_TRANSIT", "COMPLETED"]
-                current_status = claim.get("status", "PENDING")
+                # Delivery progress bar
+                st.progress(stage_progress, text=f"Delivery stage: {stage_labels.get(status, status)}")
+
+                # Status transition
+                status_options = stage_order + ["REJECTED"]
+                current_status = status
                 new_status = st.selectbox(
                     "Update status",
                     status_options,
@@ -51,13 +98,22 @@ def render_admin_page():
                 if st.button("Save status", key=f"save_claim_{claim.get('id')}"):
                     updated = update_claim_status(str(claim.get("id")), new_status)
                     if updated:
+                        # When delivered, mark the donation as DELIVERED
+                        if new_status == "COMPLETED":
+                            donation = get_donation(str(claim.get("donation_id")))
+                            if donation:
+                                donation_id = str(donation.get("id"))
+                                for d in get_all_donations():
+                                    if str(d.get("id")) == donation_id:
+                                        d["status"] = "DELIVERED"
+                                        break
                         st.success(f"Claim status updated to {new_status}")
                         st.rerun()
                     else:
                         st.error("Failed to update claim status")
 
-                # Admin approve/reject actions
-                if claim.get("status") == "PENDING":
+                # Admin quick actions
+                if status == "PENDING":
                     col_a, col_b = st.columns(2)
                     with col_a:
                         if st.button("✅ Approve", key=f"approve_{claim.get('id')}"):
@@ -75,8 +131,22 @@ def render_admin_page():
                                 st.rerun()
                             else:
                                 st.error("Failed to reject claim")
-
-    st.divider()
+                elif status == "APPROVED":
+                    if st.button("🚚 Mark In Transit", key=f"transit_{claim.get('id')}"):
+                        updated = update_claim_status(str(claim.get("id")), "IN_TRANSIT")
+                        if updated:
+                            st.success("Claim marked as In Transit")
+                            st.rerun()
+                        else:
+                            st.error("Failed to update claim")
+                elif status == "IN_TRANSIT":
+                    if st.button("📦 Mark Delivered", key=f"deliver_{claim.get('id')}"):
+                        updated = update_claim_status(str(claim.get("id")), "COMPLETED")
+                        if updated:
+                            st.success("Claim marked as Delivered")
+                            st.rerun()
+                        else:
+                            st.error("Failed to update claim")
 
     # ── User Management ───────────────────────────────────────────
     st.subheader("👥 User Management")
