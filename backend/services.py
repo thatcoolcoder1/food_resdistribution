@@ -325,6 +325,11 @@ def get_analytics_summary() -> dict:
         if d.get("status") in ["MATCHED", "DELIVERED"]
     )
 
+    total_donated_kg = sum(
+        d.get("quantity_kg", 0.0)
+        for d in donations
+    )
+
     return {
         "total_donations": len(donations),
         "active_listings": len([
@@ -332,6 +337,7 @@ def get_analytics_summary() -> dict:
             if d.get("status") == "AVAILABLE"
         ]),
         "total_rescued_kg": total_rescued_kg,
+        "total_donated_kg": total_donated_kg,
         "meals_provided": int(total_rescued_kg * 2.5),
         "co2_saved_kg": round(total_rescued_kg * 2.5, 2)
     }

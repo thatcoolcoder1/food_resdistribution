@@ -19,11 +19,11 @@ def render_admin_page():
 
     summary = get_analytics_summary()
 
-    # Metric Row
+    # Metric Row (FS-2.14: total food donated vs redistributed)
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Food Rescued", f"{summary['total_rescued_kg']} kg")
-    m2.metric("Meals Provided", f"{summary['meals_provided']}")
-    m3.metric("CO₂ Saved", f"{summary['co2_saved_kg']} kg")
+    m1.metric("Total Food Donated", f"{summary['total_donated_kg']} kg")
+    m2.metric("Total Food Redistributed", f"{summary['total_rescued_kg']} kg")
+    m3.metric("Meals Provided", f"{summary['meals_provided']}")
     m4.metric("Active Listings", f"{summary['active_listings']}")
 
     st.divider()
@@ -267,3 +267,13 @@ def render_admin_page():
             st.dataframe(category_df, use_container_width=True)
     else:
         st.info("No donation listings available to visualize.")
+
+    # ── Analytics (FS-2.14) ─────────────────────────────────────────────
+    st.subheader("📈 Analytics")
+    summary = get_analytics_summary()
+    a1, a2, a3, a4, a5 = st.columns(5)
+    a1.metric("Total Food Donated", f"{summary['total_donated_kg']} kg")
+    a2.metric("Total Food Rescued", f"{summary['total_rescued_kg']} kg")
+    a3.metric("Meals Provided", f"{summary['meals_provided']}")
+    a4.metric("CO₂ Saved", f"{summary['co2_saved_kg']} kg")
+    a5.metric("Active Listings", f"{summary['active_listings']}")
