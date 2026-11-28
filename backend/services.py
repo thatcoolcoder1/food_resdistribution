@@ -1,4 +1,5 @@
 from typing import List, Optional
+<<<<<<< HEAD
 from datetime import datetime
 import logging
 from backend.models import Donation, Claim, User
@@ -8,10 +9,16 @@ from config import SUPABASE_URL, SUPABASE_KEY
 logger = logging.getLogger(__name__)
 
 # Fallback in-memory storage when DB credentials are missing or unavailable
+=======
+from backend.models import Donation, Claim, User
+
+# In-memory fallback dataset for rapid testing without DB connection
+>>>>>>> origin/task56done
 _in_memory_donations: List[dict] = []
 _in_memory_claims: List[dict] = []
 _in_memory_users: List[dict] = []
 
+<<<<<<< HEAD
 def _is_db_configured() -> bool:
     """Check if Supabase credentials are present."""
     return bool(SUPABASE_URL and SUPABASE_KEY)
@@ -30,11 +37,28 @@ def get_all_donations(status_filter: Optional[str] = None) -> List[dict]:
             logger.error(f"Error fetching donations from Supabase: {e}")
 
     # Fallback in-memory behavior
+=======
+def create_user(user: User) -> dict:
+    """Insert a new user (Donor, Recipient, or Logistics)."""
+    data = user.model_dump()
+    if not data.get("id"):
+        data["id"] = f"usr_{len(_in_memory_users) + 1}"
+    _in_memory_users.append(data)
+    return data
+
+def get_all_users() -> List[dict]:
+    """Retrieve all users."""
+    return _in_memory_users
+
+def get_all_donations(status_filter: Optional[str] = None) -> List[dict]:
+    """Retrieve all food donations (supports status filter)."""
+>>>>>>> origin/task56done
     if status_filter:
         return [d for d in _in_memory_donations if d.get("status") == status_filter]
     return _in_memory_donations
 
 def create_donation(donation: Donation) -> dict:
+<<<<<<< HEAD
     """Insert a new food listing into Supabase (or fallback in-memory)."""
     data = donation.model_dump(exclude_none=True)
 
@@ -52,6 +76,10 @@ def create_donation(donation: Donation) -> dict:
             logger.error(f"Error creating donation in Supabase: {e}")
 
     # Fallback in-memory behavior
+=======
+    """Insert a new food listing."""
+    data = donation.model_dump()
+>>>>>>> origin/task56done
     if not data.get("id"):
         data["id"] = f"don_{len(_in_memory_donations) + 1}"
     _in_memory_donations.append(data)
@@ -59,12 +87,18 @@ def create_donation(donation: Donation) -> dict:
 
 def claim_donation(donation_id: str, recipient_id: str, quantity_kg: float) -> dict:
     """Claim a donation listing for a recipient food bank."""
+<<<<<<< HEAD
     claim_payload = {
+=======
+    claim_data = {
+        "id": f"claim_{len(_in_memory_claims) + 1}",
+>>>>>>> origin/task56done
         "donation_id": donation_id,
         "recipient_id": recipient_id,
         "allocated_quantity_kg": quantity_kg,
         "status": "PENDING"
     }
+<<<<<<< HEAD
 
     if _is_db_configured():
         try:
@@ -80,11 +114,17 @@ def claim_donation(donation_id: str, recipient_id: str, quantity_kg: float) -> d
     # Fallback in-memory behavior
     claim_payload["id"] = f"claim_{len(_in_memory_claims) + 1}"
     _in_memory_claims.append(claim_payload)
+=======
+    _in_memory_claims.append(claim_data)
+
+    # Update donation status
+>>>>>>> origin/task56done
     for d in _in_memory_donations:
         if d.get("id") == donation_id:
             d["status"] = "MATCHED"
             break
 
+<<<<<<< HEAD
     return claim_payload
 
 def create_user(user: User) -> dict:
@@ -141,8 +181,21 @@ def get_analytics_summary() -> dict:
     return {
         "total_donations": len(donations),
         "active_listings": len([d for d in donations if d.get("status") == "AVAILABLE"]),
+=======
+    return claim_data
+
+def get_analytics_summary() -> dict:
+    """Return aggregated KPIs for dashboard."""
+    total_rescued_kg = sum(d["quantity_kg"] for d in _in_memory_donations if d.get("status") in ["MATCHED", "DELIVERED"])
+    return {
+        "total_donations": len(_in_memory_donations),
+        "active_listings": len([d for d in _in_memory_donations if d.get("status") == "AVAILABLE"]),
+>>>>>>> origin/task56done
         "total_rescued_kg": total_rescued_kg,
         "meals_provided": int(total_rescued_kg * 2.5),
         "co2_saved_kg": round(total_rescued_kg * 2.5, 2)
     }
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/task56done

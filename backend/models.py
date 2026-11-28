@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from pydantic import BaseModel, Field, field_validator, EmailStr
 from typing import Optional, List
 from datetime import datetime, timezone
@@ -20,10 +21,26 @@ class User(BaseModel):
             raise ValueError(f"Role must be one of {valid_roles}")
         return v_upper
 
+=======
+from pydantic import BaseModel
+from typing import Optional, List
+from datetime import datetime
+
+class User(BaseModel):
+    id: Optional[str] = None
+    name: str
+    role: str  # DONOR, RECIPIENT, LOGISTICS
+    address: Optional[str] = None
+    latitude: float
+    longitude: float
+    contact_email: Optional[str] = None
+
+>>>>>>> origin/task56done
 class Donation(BaseModel):
     id: Optional[str] = None
     donor_id: Optional[str] = None
     donor_name: Optional[str] = "Donor Partner"
+<<<<<<< HEAD
     food_name: str = Field(..., min_length=1)
     food_category: str = Field(..., description="Category like Prepared, Produce, Bakery, Dairy")
     quantity_kg: float = Field(..., gt=0.0, description="Quantity in kg must be greater than 0")
@@ -67,11 +84,22 @@ class Donation(BaseModel):
         if v_upper not in valid_statuses:
             raise ValueError(f"Status must be one of {valid_statuses}")
         return v_upper
+=======
+    food_name: str
+    food_category: str  # Prepared, Produce, Bakery, Dairy
+    quantity_kg: float
+    expiry_time: datetime
+    storage_type: str = "Room Temp"  # Room Temp, Refrigerated, Frozen
+    latitude: float
+    longitude: float
+    status: str = "AVAILABLE"  # AVAILABLE, MATCHED, IN_TRANSIT, DELIVERED, EXPIRED
+>>>>>>> origin/task56done
 
 class Claim(BaseModel):
     id: Optional[str] = None
     donation_id: str
     recipient_id: str
+<<<<<<< HEAD
     allocated_quantity_kg: float = Field(..., gt=0.0)
     status: str = Field("PENDING", description="PENDING, IN_TRANSIT, COMPLETED")
 
@@ -83,18 +111,34 @@ class Claim(BaseModel):
         if v_upper not in valid_statuses:
             raise ValueError(f"Status must be one of {valid_statuses}")
         return v_upper
+=======
+    allocated_quantity_kg: float
+    status: str = "PENDING"  # PENDING, IN_TRANSIT, COMPLETED
+>>>>>>> origin/task56done
 
 class MatchRecommendation(BaseModel):
     donation: Donation
     recipient_id: str
+<<<<<<< HEAD
     match_score: float = Field(..., ge=0.0, le=1.0)
     urgency_level: str
     distance_km: float = Field(..., ge=0.0)
+=======
+    match_score: float  # 0.0 - 1.0 (0% - 100%)
+    urgency_level: str  # CRITICAL, HIGH, MEDIUM, LOW
+    distance_km: float
+>>>>>>> origin/task56done
 
 class RoutePlan(BaseModel):
     driver_id: Optional[str] = "DRIVER_01"
     waypoint_order: List[str]
+<<<<<<< HEAD
     total_distance_km: float = Field(..., ge=0.0)
     total_time_minutes: float = Field(..., ge=0.0)
     stops: List[dict]
 
+=======
+    total_distance_km: float
+    total_time_minutes: float
+    stops: List[dict]
+>>>>>>> origin/task56done
