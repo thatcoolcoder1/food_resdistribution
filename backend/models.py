@@ -7,16 +7,32 @@ from datetime import datetime
 class User(BaseModel):
     id: Optional[str] = None
     name: str = Field(..., min_length=1, description="User or organization name")
-    role: str = Field(..., description="Role must be DONOR, RECIPIENT, or LOGISTICS")
+    role: str = Field(..., description="Role must be DONOR, RECIPIENT, LOGISTICS, or ADMIN")
     address: Optional[str] = None
     latitude: float = Field(..., ge=-90.0, le=90.0)
     longitude: float = Field(..., ge=-180.0, le=180.0)
     contact_email: Optional[str] = None
+    password_hash: Optional[str] = None  # For authentication
 
     @field_validator("role")
     @classmethod
     def validate_role(cls, v: str) -> str:
-        valid_roles = {"DONOR", "RECIPIENT", "LOGISTICS"}
+        valid_roles = {"DONOR", "RECIPIENT", "LOGISTICS", "ADMIN"}
+        v_upper = v.upper()
+        if v_upper not in valid_roles:
+            raise ValueError(f"Role must be one of {valid_roles}")
+        return v_upper
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., description="User email")
+    password: str = Field(..., min_length=1, description="User password")
+    role: str = Field(..., description="Role to login as")
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, v: str) -> str:
+        valid_roles = {"DONOR", "RECIPIENT", "LOGISTICS", "ADMIN"}
         v_upper = v.upper()
         if v_upper not in valid_roles:
             raise ValueError(f"Role must be one of {valid_roles}")
@@ -88,13 +104,13 @@ class Claim(BaseModel):
     recipient_id: str
     allocated_quantity_kg: float = Field(..., gt=0.0)
     status: str = Field(
-        "PENDING", description="PENDING, APPROVED, REJECTED, IN_TRANSIT, COMPLETED"
+        "PENDING", description="PENDING, IN_TRANSIT, COMPLETED"
     )
 
     @field_validator("status")
     @classmethod
     def validate_status(cls, v: str) -> str:
-        valid_statuses = {"PENDING", "APPROVED", "REJECTED", "IN_TRANSIT", "COMPLETED"}
+        valid_statuses = {"PENDING", "IN_TRANSIT", "COMPLETED"}
         v_upper = v.upper()
         if v_upper not in valid_statuses:
             raise ValueError(f"Status must be one of {valid_statuses}")

@@ -4,11 +4,12 @@
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
-    role TEXT CHECK (role IN ('DONOR', 'RECIPIENT', 'LOGISTICS')),
+    role TEXT CHECK (role IN ('DONOR', 'RECIPIENT', 'LOGISTICS', 'ADMIN')),
     address TEXT,
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
     contact_email TEXT,
+    password_hash TEXT, -- For authentication
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -16,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS donations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     donor_id UUID REFERENCES users(id),
+    donor_name TEXT, -- Donor organization name for display
     food_name TEXT NOT NULL,
     food_category TEXT NOT NULL, -- Prepared, Produce, Bakery, Dairy
     quantity_kg DOUBLE PRECISION NOT NULL,

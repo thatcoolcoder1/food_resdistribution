@@ -6,6 +6,8 @@ from backend.services import (
     get_donation,
     get_all_claims,
     get_all_users,
+    get_users_by_role,
+    get_user,
     update_claim_status,
     delete_donation,
     approve_claim,
@@ -13,6 +15,7 @@ from backend.services import (
 )
 from components.map_view import render_distribution_map
 from engine.routing import solve_vehicle_routing
+from engine.matching import get_logistics_matching_report
 
 
 def render_admin_page():
@@ -79,9 +82,16 @@ def render_admin_page():
                 f"{stage_colors.get(status, '⚪')} Claim #{claim.get('id', 'N/A')} — "
                 f"{stage_labels.get(status, status)}"
             ):
+                # Look up recipient name for display
+                recipient = get_user(claim.get('recipient_id'))
+                recipient_name = recipient.get('name', 'Unknown Recipient') if recipient else 'Unknown Recipient'
+                donor = get_donation(claim.get('donation_id'))
+                donor_name = donor.get('donor_name', 'Unknown Donor') if donor else 'Unknown Donor'
+                food_name = donor.get('food_name', 'Unknown') if donor else 'Unknown'
+
                 col1, col2, col3 = st.columns(3)
-                col1.write(f"**Donation ID:** {claim.get('donation_id', 'N/A')}")
-                col2.write(f"**Recipient ID:** {claim.get('recipient_id', 'N/A')}")
+                col1.write(f"**Donation:** {food_name}")
+                col2.write(f"**Recipient:** {recipient_name}")
                 col3.write(f"**Quantity:** {claim.get('allocated_quantity_kg', 'N/A')} kg")
 
                 # Delivery progress bar
@@ -243,7 +253,7 @@ def render_admin_page():
              "Allocated (kg)": list(recipient_totals.values())}
         ).set_index("Recipient")
         st.bar_chart(recipient_df)
-        st.dataframe(recipient_df, use_container_width=True)
+        st.dataframe(recipient_df, width='stretch')
     else:
         st.info("No claims yet - nothing has been allocated to recipients.")
 
@@ -265,7 +275,7 @@ def render_admin_page():
             st.bar_chart(category_df)
         with col_tbl:
             st.markdown("**Category Breakdown**")
-            st.dataframe(category_df, use_container_width=True)
+            st.dataframe(category_df, width='stretch')
     else:
         st.info("No donation listings available to visualize.")
 
@@ -278,3 +288,45 @@ def render_admin_page():
     a3.metric("Meals Provided", f"{summary['meals_provided']}")
     a4.metric("CO₂ Saved", f"{summary['co2_saved_kg']} kg")
     a5.metric("Active Listings", f"{summary['active_listings']}")
+
+    st.divider()
+
+    # ── Logistics Matching Report (AI-2.6) ────────────────────────────
+    st.subheader("📦 Logistics Matching Report (AI-2.6)")
+
+    recipients = get_users_by_role("RECIPIENT")
+    if recipients:
+        recipient_options = {r["name"]: r["id"] for r in recipients}
+        selected_recipient = st.selectbox(
+            "Generate logistics report for:",
+            list(recipient_options.keys()),
+            key="logistics_recipient_select"
+        )
+
+        if st.button("🚚 Generate Dispatch Report", key="gen_logistics_report"):
+            report = get_logistics_matching_report(recipient_options[selected_recipient], top_n=10)
+
+            if report:
+                st.success(f"Generated {len(report)} dispatch-ready matches")
+                for item in report:
+                    with st.expander(
+                        f"{item.food_name} ({item.quantity_kg}kg) | Donor: {item.donor_name} → Recipient: {item.recipient_name} | {item.urgency_level} - {item.recommended_action}"
+                    ):
+                        st.write(f"**Hours left:** {item.hours_remaining:.1f}h")
+                        st.write(f"**Distance:** {item.distance_km:.1f} km")
+                        st.write(
+                            f"**Pickup:** ({item.pickup_lat:.4f}, {item.pickup_lon:.4f})"
+                        )
+                        st.write(
+                            f"**Delivery:** ({item.delivery_lat:.4f}, {item.delivery_lon:.4f})"
+                        )
+                        st.write(
+                            f"**Storage compatible:** {'✅' if item.storage_compatible else '❌'}"
+                        )
+                        st.write(f"**Category match:** {item.category_match_score:.0%}")
+                        for note in item.notes:
+                            st.caption(note)
+            else:
+                st.info("No matches found for this recipient")
+    else:
+        st.error("No recipients in database")
